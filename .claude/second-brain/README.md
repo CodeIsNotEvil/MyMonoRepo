@@ -12,8 +12,8 @@ Any editor works too, since it's only Markdown.
 | Folder | Holds | Example |
 |---|---|---|
 | `inbox/` | Quick, unsorted captures. Triage them into another folder later | a half-formed idea |
-| `projects/` | Work with a goal and an end | [[grocerytracker]] |
-| `areas/` | Ongoing responsibilities with no end date | [[raspberry-pi-homelab]], [[dotfiles]] |
+| `projects/` | Work with a goal and an end | [[app-site]] |
+| `areas/` | Ongoing responsibilities with no end date | [[dotfiles]] |
 | `resources/` | Reusable knowledge that isn't tied to one project | [[offline-first-sync]] |
 | `decisions/` | ADR-style records: context, decision, consequences. Never rewritten, only superseded | [[0001-syncstamp-counter]] |
 | `journal/` | Dated session logs (`YYYY-MM-DD.md`) | [[2026-09-25]] |
@@ -28,7 +28,7 @@ Start at [[index]], the map of content.
 - **Frontmatter** on every note: `tags`, `created`, `updated`, and `status` (`active` | `done` | `superseded` | `idea`).
 - **Link liberally** with `[[note-name]]`. A link to a note that doesn't exist yet is fine: it marks
   something worth writing.
-- **Point, don't copy.** Link to repo files (`Applications/GroceryTracker/src/...`) instead of pasting
+- **Point, don't copy.** Link to repo files (`site/build.py`, `Scripts/...`) instead of pasting
   code, and don't duplicate `CLAUDE.md` or the READMEs. Notes cover the *why* and the *what next*.
 - **Absolute dates only** (`2026-09-25`, never "last week").
 - **Decisions are append-only.** To change one, write a new record and mark the old one `superseded`.

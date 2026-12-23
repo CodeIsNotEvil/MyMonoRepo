@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Downloads · GroceryTracker and LaunchHeim</title>
-  <meta name="description" content="Download GroceryTracker and LaunchHeim, with a quick guide to installing and using them.">
+  <title>Downloads · CodeIsNotEvil</title>
+  <meta name="description" content="Where to download LaunchHeim, and what became of GroceryTracker.">
   <link rel="icon" href="img/c-logo.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/KodeMono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/site.css">
@@ -26,89 +26,22 @@
     <h1>Downloads</h1>
     <p class="lead">Everything here is free. Pick an app to see how to install it.</p>
     <nav class="toc" aria-label="Apps on this page">
-      <a class="button" href="#grocerytracker"><span class="glint glint-gt"><img src="img/grocerytracker.svg" alt="" width="22" height="22"></span>GroceryTracker</a>
       <a class="button" href="#launchheim"><span class="glint glint-lh"><img src="img/launchheim.svg" alt="" width="22" height="22"></span>LaunchHeim</a>
     </nav>
 
     <!-- ================= GroceryTracker ================= -->
+    <!-- GroceryTracker left this repository on 2026-12-23 and is no longer published (decision 0019).
+         The section stays so the old address, download.html#grocerytracker, still leads somewhere. -->
     <section class="app-section card" id="grocerytracker" aria-labelledby="gt-title">
       <header>
-        <span class="glint glint-gt"><img src="img/grocerytracker.svg" alt="" width="48" height="48"></span>
         <div>
           <h2 id="gt-title">GroceryTracker</h2>
-          <!-- if:gt_release -->
-          <p class="version">Version {{ gt_version }} · released {{ gt_date }} · <a href="#grocerytracker-changes">what's new</a> · <a href="{{ gt_release_url }}">release notes</a> · MIT license</p>
-          <!-- else -->
-          <p class="version">No release yet · MIT license</p>
-          <!-- end -->
+          <p class="version">No longer published</p>
         </div>
       </header>
 
-      <p>GroceryTracker runs on a computer in your home, such as a Raspberry Pi 4 or 5, a NAS or any
-        Linux machine, and every phone and laptop in the household uses it in the browser. It comes as
-        ready-made containers for x86-64 and ARM64, so there is nothing to build.</p>
-      <!-- Shown only while no app is picked (site.css, "One app at a time"). -->
-      <a class="button primary app-open" href="#grocerytracker">Download and install</a>
-      <div class="app-more">
-
-      <div class="note">
-        <p><strong>Keep it at home.</strong> GroceryTracker has no login: anyone who can reach it can
-          read and change everything. Use it on your home network or over a VPN such as Tailscale,
-          and don't open it to the internet.</p>
-      </div>
-
-      <h3>You need</h3>
-      <ul>
-        <li>A Linux machine that stays on (x86-64 or ARM64).</li>
-        <li><a href="https://podman.io/docs/installation">Podman</a> with <code>podman compose</code>,
-          or <a href="https://docs.docker.com/engine/install/">Docker</a> with its Compose plugin.</li>
-      </ul>
-
-      <!-- if:gt_release -->
-      <h3>Install</h3>
-      <ol class="steps">
-        <li>Make a folder for it and download the two setup files:
-<pre><code>mkdir grocerytracker &amp;&amp; cd grocerytracker
-curl -LO {{ gt_compose_url }}
-curl -LO {{ gt_env_url }}</code></pre></li>
-        <li>Create your settings and choose a database password:
-<pre><code>cp env.example .env
-nano .env        # set POSTGRES_PASSWORD</code></pre></li>
-        <li>Start it. The first start downloads the images:
-<pre><code>podman compose up -d        # or: docker compose up -d</code></pre></li>
-        <li>Open <code>http://&lt;your-machine&gt;:8080</code> on any device in your home.</li>
-      </ol>
-
-      <h3>Update</h3>
-<pre><code>podman compose pull &amp;&amp; podman compose up -d</code></pre>
-      <p>Your data stays in its own volume, and database changes are applied automatically when the
-        new version starts. To stay on one version until you choose to update, set
-        <code>GROCERYTRACKER_VERSION={{ gt_version }}</code> in <code>.env</code>.</p>
-      <!-- else -->
-      <div class="note">
-        <p>The first release with prebuilt containers is on its way. Until then you can build it
-          from source with the <a href="{{ repo_url }}/tree/main/Applications/GroceryTracker#deploying-to-the-raspberry-pi">Raspberry Pi guide</a>.</p>
-      </div>
-      <!-- end -->
-
-      <details>
-        <summary>Install it on your phone (HTTPS)</summary>
-        <p>Browsers only let you install GroceryTracker as an app, and use it offline, over HTTPS.
-          Put a certificate named <code>grocerytracker.crt</code> with its key
-          <code>grocerytracker.key</code> in a <code>certs</code> folder next to
-          <code>compose.yaml</code>. It is then served on port 8443. The
-          <a href="{{ repo_url }}/blob/main/Applications/GroceryTracker/deploy/https.md">HTTPS guide</a>
-          shows how to make a certificate your devices trust.</p>
-      </details>
-
-      <h3 id="grocerytracker-changes">What's new</h3>
-      <!-- Built from Applications/GroceryTracker/CHANGELOG.md by build.py. -->
-      <div class="changelog">
-{{{ gt_changes }}}
-      </div>
-
-      <p>More in the <a href="{{ repo_url }}/tree/main/Applications/GroceryTracker#readme">GroceryTracker README</a>.</p>
-      </div>
+      <p>GroceryTracker is now a private app for one household and isn't offered for download any more.
+        The images and releases published until then stay where they are, but get no updates.</p>
     </section>
 
     <!-- ================= LaunchHeim ================= -->

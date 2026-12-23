@@ -1,10 +1,13 @@
 ---
 tags: [area, homelab, deploy]
 created: 2026-09-25
-updated: 2026-09-25
-status: active
+updated: 2026-12-23
+status: archived
 ---
 # Raspberry Pi homelab
+
+> **Archived on 2026-12-23**, with [[grocerytracker]], which it hosted
+> ([[0019-grocerytracker-leaves-for-a-private-repository]]).
 
 Hosts [[grocerytracker]]. It runs Debian 13 (Trixie) on arm64. Runbooks: `Applications/GroceryTracker/deploy/`.
 
