@@ -6,22 +6,17 @@
 
 What it does:
 - Copies the pages from site/src and fills in {{placeholders}}.
-- Copies the logos and the font from where they already live (Assets/, the apps), so the site never
-  holds its own drifting copies.
-- Renders each app's CHANGELOG.md (through Scripts/changelog.py) into a version history, so users see
-  what changed between the version they run and the newest one.
-- Asks the GitHub API for each app's newest release (tags grocerytracker-v*) and
-  links its files directly, with the SHA-256 GitHub computed for each. The repository holds several
-  apps, so GitHub's single "latest release" link can't be used. Before an app has a release, <!-- if:key --> ... <!-- else --> ... <!-- end -->
-  blocks show build instructions instead.
+- Copies the logo from where it already lives (Assets/), so the site never holds its own drifting copy.
+  The font lives in src/fonts since GroceryTracker, where it came from, left (decision 0019).
+- <!-- if:key --> ... <!-- else --> ... <!-- end --> blocks show a part only when a value is set.
 
 With --mirror-installers it also publishes the newest LaunchHeim Windows setups under downloads/,
 because the Microsoft Store needs an installer URL that doesn't redirect (mirror_windows_setups).
 LaunchHeim moved to CodeIsNotEvil/LaunchHeim on 2026-11-06 and its site mirrors its new releases; this
 one keeps mirroring the releases made here, so Store submissions that point here keep working.
 
-The workflow .github/workflows/site.yml runs this on every change to the site or a changelog and
-whenever a release is published, so the download links follow new releases without editing the pages.
+The workflow .github/workflows/site.yml runs this on every change to the site and whenever a release
+is published (for the mirrored setups).
 
 Placeholders: {{ key }} is escaped text, {{{ key }}} is HTML that build.py generated itself.
 """
@@ -41,27 +36,13 @@ REPO = "CodeIsNotEvil/MyMonoRepo"
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "site" / "src"
 
-sys.path.insert(0, str(ROOT / "Scripts"))
-import changelog  # noqa: E402 - lives in Scripts/, shared with the release workflows
-
-CHANGELOGS = {
-  "gt": ROOT / "Applications/GroceryTracker/CHANGELOG.md",
-}
-
 # Files the site shows, taken from their real homes.
 ASSETS = {
   "img/c-logo.svg": ROOT / "Assets/c-logo/C-logo.svg",
-  "img/grocerytracker.svg": ROOT / "Applications/GroceryTracker/assets/GT-logo-optimized.svg",
-  "fonts/KodeMono.woff2": ROOT / "Applications/GroceryTracker/src/UI/GroceryTracker.UI.Blazor/wwwroot/fonts/KodeMono.woff2",
-  "fonts/OFL.txt": ROOT / "Applications/GroceryTracker/src/UI/GroceryTracker.UI.Blazor/wwwroot/fonts/OFL.txt",
 }
 
 # The name ending of a LaunchHeim Windows setup, for mirror_windows_setups.
 LAUNCHHEIM_WINDOWS_SETUP = "-win-x64-setup.exe"
-GROCERYTRACKER_FILES = {
-  "compose": "compose.yaml",
-  "env": "env.example",
-}
 
 
 def fetch_releases(require: bool) -> list[dict]:
@@ -80,11 +61,6 @@ def fetch_releases(require: bool) -> list[dict]:
       raise SystemExit(f"Could not read the releases from GitHub: {error}")
     print(f"warning: no release data ({error}); the download page shows build instructions", file=sys.stderr)
     return []
-
-
-def newest(releases: list[dict], prefix: str) -> dict | None:
-  # The API lists newest first. Drafts and pre-releases are not offered as downloads.
-  return next((r for r in releases if r["tag_name"].startswith(prefix) and not r["draft"] and not r["prerelease"]), None)
 
 
 # How many LaunchHeim releases keep their Windows setup on the site (see mirror_windows_setups).
@@ -122,54 +98,6 @@ def mirror_windows_setups(releases: list[dict], output: Path) -> list[str]:
       raise SystemExit(f"{asset['name']} does not match the SHA-256 GitHub stores for it.")
     published.append(relative.as_posix())
   return published
-
-
-def release_values(release: dict | None, key: str, prefix: str, files: dict[str, str]) -> dict[str, str]:
-  if release is None:
-    return {}
-  values = {
-    f"{key}_release": "yes",
-    f"{key}_version": release["tag_name"].removeprefix(prefix),
-    f"{key}_tag": release["tag_name"],
-    f"{key}_date": datetime.fromisoformat(release["published_at"].replace("Z", "+00:00")).strftime("%-d %B %Y"),
-    f"{key}_release_url": release["html_url"],
-  }
-  for name, suffix in files.items():
-    asset = next((a for a in release["assets"] if a["name"].endswith(suffix)), None)
-    if asset:
-      values[f"{key}_{name}_url"] = asset["browser_download_url"]
-      values[f"{key}_{name}_file"] = asset["name"]
-      values[f"{key}_{name}_size"] = f"{asset['size'] / 1_000_000:.1f} MB"
-      # GitHub hashes every uploaded file itself ("sha256:<hex>"), so the page can show checksums
-      # without the release having to ship a SHA256SUMS file. Older assets may lack the field.
-      algorithm, _, digest = (asset.get("digest") or "").partition(":")
-      if algorithm == "sha256" and digest:
-        values[f"{key}_{name}_sha256"] = digest
-  return values
-
-
-def version_key(version: str) -> tuple[int, ...]:
-  return tuple(int(part) for part in version.split("."))
-
-
-def changelog_html(path: Path, released: str | None) -> str:
-  """Every release in the changelog as a <details> block, newest open.
-
-  A version newer than the newest GitHub release is marked, because the changelog is merged before
-  the release tag is pushed and the page rebuilds in between.
-  """
-  blocks = []
-  for index, release in enumerate(changelog.parse(path)):
-    upcoming = released is not None and version_key(release.version) > version_key(released)
-    tag = ' <span class="tag">not released yet</span>' if upcoming else ""
-    groups = "".join(
-      f"<h4>{html.escape(name)}</h4><ul>" + "".join(f"<li>{changelog.inline_html(b)}</li>" for b in bullets) + "</ul>"
-      for name, bullets in release.groups.items())
-    blocks.append(
-      f'<details{" open" if index == 0 else ""}>'
-      f'<summary><strong>{release.version}</strong> <span class="version">{release.date.day} {release.date:%B %Y}</span>{tag}</summary>'
-      f"{groups}</details>")
-  return "\n".join(blocks)
 
 
 # A block whose body holds no other "if", so nested blocks resolve innermost first, one level per pass.
@@ -237,10 +165,7 @@ def main() -> None:
   values = {
     "repo_url": f"https://github.com/{REPO}",
     "year": str(datetime.now().year),
-    **release_values(newest(releases, "grocerytracker-v"), "gt", "grocerytracker-v", GROCERYTRACKER_FILES),
   }
-  for key, path in CHANGELOGS.items():
-    values[f"{key}_changes"] = changelog_html(path, values.get(f"{key}_version"))
 
   if args.output.exists():
     shutil.rmtree(args.output)
@@ -266,8 +191,7 @@ def main() -> None:
     for path in mirror_windows_setups(releases, args.output):
       print(f"Mirrored https://codeisnotevil.github.io/MyMonoRepo/{path}")
 
-  found = ", ".join(f"{k.removesuffix('_version')} {v}" for k, v in values.items() if k.endswith("_version")) or "none"
-  print(f"Built {args.output} (releases: {found})")
+  print(f"Built {args.output}")
 
 
 if __name__ == "__main__":

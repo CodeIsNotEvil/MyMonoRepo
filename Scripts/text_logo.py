@@ -9,7 +9,7 @@ themes, Windows Explorer) would silently substitute another font.
 Needs fontTools (`pip install fonttools`). Kode Mono is a variable font, so the bold weight is
 instanced out of it here rather than needing a separate static file.
 
-  Scripts/text_logo.py GT Applications/GroceryTracker/assets/GT-logo-optimized.svg
+  Scripts/text_logo.py GT gt-logo.svg
 
 The SVG is always the source. Raster files (PNG, .ico) are rendered from it, never drawn directly,
 and each size is rendered from the vector rather than scaled down from a big PNG, so small icons
@@ -27,7 +27,8 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ORANGE = "#DE5833"
-DEFAULT_FONT = Path(__file__).resolve().parent.parent / "Applications/GroceryTracker/src/UI/GroceryTracker.UI.Blazor/wwwroot/fonts/KodeMono.woff2"
+# The site's copy since GroceryTracker, where the font came from, left the repository (decision 0019).
+DEFAULT_FONT = Path(__file__).resolve().parent.parent / "site/src/fonts/KodeMono.woff2"
 
 
 def main() -> None:

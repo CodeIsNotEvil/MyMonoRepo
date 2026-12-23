@@ -1,10 +1,13 @@
 ---
 tags: [project, dotnet, blazor, pwa]
 created: 2026-09-25
-updated: 2026-09-25
-status: active
+updated: 2026-12-23
+status: archived
 ---
 # GroceryTracker
+
+> **Moved out on 2026-12-23** to a private repository; it is no longer published
+> ([[0019-grocerytracker-leaves-for-a-private-repository]]). This note describes it as it was here.
 
 Tracks and analyses household grocery spending, and balances who owes whom. It's the only real
 application in the repo. Code: `Applications/GroceryTracker/`. Behaviour docs:

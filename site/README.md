@@ -7,23 +7,23 @@ nothing loaded from other sites.
 
 The logos glint like the animated profile pictures in `Assets/c-logo/`, in CSS only and at the GIF's
 pace: every logo about every four seconds, staggered, and not at all with reduced motion. The apps do
-the same with their own logos (GroceryTracker's nav, LaunchHeim's sidebar). The glint layer is masked to the logo's shape, which browsers only allow for images from the
+the same with their own logos (LaunchHeim's sidebar). The glint layer is masked to the logo's shape, which browsers only allow for images from the
 same origin. Preview over HTTP (`python3 -m http.server -d site/_site`), because from `file://`
 the masks don't load and no glint shows.
 
 ```fish
 site/build.py                                   # -> site/_site (git-ignored), then:
 python3 -m http.server -d site/_site 8000       # open http://localhost:8000
-site/build.py --releases-json sample.json       # preview the download page with made-up releases
+site/build.py --releases-json sample.json       # build with made-up releases (for the mirrored setups)
 ```
 
 `build.py` fills in `{{ placeholders }}` and `<!-- if:key --> … <!-- else --> … <!-- end -->` blocks
-(which can nest), copies the logos and the font from their real homes (`Assets/`, the apps), and asks
-the GitHub API for each app's newest release, including the SHA-256 GitHub stores for every file
-(`digest`). Download links and checksums therefore follow releases without editing the pages. Before an app's first release, its section shows build instructions instead.
+(which can nest) and copies the logo from its real home (`Assets/`). The font is in `src/fonts/` since
+GroceryTracker, where it came from, left the repository on 2026-12-23 (decision 0019); its section on
+the download page only says so now, so old links to `download.html#grocerytracker` still land.
 
-The download page shows one app at a time, picked by the address (`download.html#grocerytracker`, or
-an anchor inside the section such as `#grocerytracker-changes`) through CSS `:target` and `:has()`.
+The download page shows one app at a time, picked by the address (`download.html#launchheim`)
+through CSS `:target` and `:has()`.
 With no anchor, every app shows only its header and a button that picks it. Link to an app's anchor,
 not to the bare page, when the reader wants its downloads. Browsers without `:has()` show all in full.
 

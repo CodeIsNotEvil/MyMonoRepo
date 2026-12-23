@@ -6,10 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A personal monorepo of configs, scripts and learning projects. `main` is protected by the `protect-main` ruleset: no force pushes and no deletion, so its history is never rewritten.
 
-- `Applications/GroceryTracker/` — the main application (.NET 10). Most code work happens here.
+- GroceryTracker, the grocery spending tracker, lived in `Applications/GroceryTracker/` until 2026-12-23. It moved to a private repository and is no longer published (decision 0019). Its `grocerytracker-v*` tags, releases and GHCR images stay here, unchanged; don't add to them.
 - LaunchHeim, the Valheim mod launcher, lived in `Applications/LaunchHeim/` until 2026-11-06 and is now in its own repository, CodeIsNotEvil/LaunchHeim, with its history, site and second-brain notes (decision 0018). Work on it happens there. Its releases up to 0.7.1 and their `launchheim-v*` tags stay here, because installed copies up to 0.7.1 look for updates in this repository's releases.
 - `site/` — the GitHub Pages site (app promotion, downloads, install guides, Ko-fi), built by `site/build.py` and deployed by `.github/workflows/site.yml`. Its README explains the templating. LaunchHeim's parts only point to its own site now, and `privacy.html` forwards there.
-- Releases are per app, by tag prefix: `grocerytracker-vX.Y.Z` publishes multi-arch images to `ghcr.io/codeisnotevil/grocerytracker-*` plus a release with `deploy/release/compose.yaml`. Each app's tag must match `<Version>` in its `Directory.Build.props` and have a section in its `CHANGELOG.md`, which the release notes and the download page's version history are built from. Don't create or push release tags unless the owner asks.
+- Releases were per app, by tag prefix (`grocerytracker-v*`, `launchheim-v*`, decision 0007). No app is released from here any more; don't create or push release tags unless the owner asks.
 - `Configurations/` — dotfiles and infra snippets (Nushell, Keycloak compose, Kubernetes/Helm). The `Helm/ShoppingManager` chart is left over from ShoppingManager, which GroceryTracker replaced.
 - `Scripts/dotnet_project.sh` — the scaffolding script that generated the ShoppingManager layout (Api/Application/Domain/Infrastructure/UI + xUnit/bUnit test projects). Its paths are hardcoded to `~/Repositories/MyMonoRepo`.
 - `Applications/PlayGround/` is gitignored scratch space.
@@ -18,7 +18,7 @@ Style comes from the root `.editorconfig`: 2-space indentation. Existing C# uses
 
 Build file-system paths with the platform's path API, never by joining strings with `/` or `\`: `Path.Combine` (or `Path.Join`) in C#, `File(parent, child)` or `resolve` in Kotlin, `Join-Path` in PowerShell, `pathlib` in Python. Code that also runs on Windows breaks there with hand-built paths and expected values in tests (LaunchHeim learned this). Forward slashes stay only where a format defines them: zip entry names and URLs.
 
-Every .NET application and library in the repo uses the root namespace `CINE` (`CINE.GroceryTracker.Domain`, not `GroceryTracker.Domain`). Each app sets it once in its own `Directory.Build.props` with `<RootNamespace>CINE.$(MSBuildProjectName)</RootNamespace>`. Project and assembly names stay unprefixed. The file lives inside the app directory because that directory is the container build context, and every Dockerfile has to `COPY Directory.Build.props ./`. Without it, Razor components compile into the wrong namespace.
+Every .NET application and library in the repo uses the root namespace `CINE` (`CINE.MyApp.Domain`, not `MyApp.Domain`). Each app sets it once in its own `Directory.Build.props` with `<RootNamespace>CINE.$(MSBuildProjectName)</RootNamespace>`. Project and assembly names stay unprefixed. The file lives inside the app directory because that directory is the container build context, and every Dockerfile has to `COPY Directory.Build.props ./`. Without it, Razor components compile into the wrong namespace.
 
 Comments explain *why* a decision was made, and there are many of them. Keep that density when you edit.
 
@@ -39,68 +39,7 @@ The owner's CachyOS machine runs **Podman** (rootless) with no Docker daemon. Ev
 - Use fully qualified image names (`docker.io/library/postgres:16-alpine`, not `postgres:16-alpine`). Podman may prompt for or reject short names, depending on `registries.conf`.
 - Rootless Podman can't bind host ports below 1024 by default. Publish high host ports (such as `8080:80`) or make them configurable.
 - Use named volumes, or bind mounts that work without SELinux relabeling. Don't assume the container runs as root on the host.
-- Document and run commands as `podman compose ...`, never a bare `docker-compose`. The reason is in the GroceryTracker README.
-
-## GroceryTracker commands
-
-Run these from `Applications/GroceryTracker/`. The solution file is `GroceryTracker.slnx`.
-
-```fish
-dotnet build
-dotnet test                                                    # all test projects
-dotnet test tests/Application.Tests                            # one project
-dotnet test --filter "FullyQualifiedName~SyncServiceTests"     # one class
-dotnet test --filter "FullyQualifiedName~SyncServiceTests.SomeMethod"
-
-# run API + PWA on :5000 (needs a reachable PostgreSQL; migrates and seeds on startup)
-set -x ConnectionStrings__DefaultConnection "Host=localhost;Port=5432;Database=grocerytracker;Username=postgres;Password=postgres"
-dotnet run --project src/Api
-podman compose up -d postgres                                  # quick local Postgres
-
-# frontend with hot reload on :5173 (set ApiBaseUrl in wwwroot/appsettings.Development.json to http://localhost:5000 first)
-dotnet run --project src/UI/GroceryTracker.UI.Blazor
-
-# new EF migration (uses GroceryTrackerDbContextFactory, so no DB and no web host needed)
-dotnet ef migrations add <Name> --project src/Infrastructure
-
-# full stack in containers on :8080 (always `podman compose`, never bare `docker-compose`)
-cp .env.example .env && podman compose up -d --build
-```
-
-On Arch/CachyOS the Api project needs `aspnet-targeting-pack`. Without it the build fails with `NETSDK1226`.
-
-Tests use xUnit, with bUnit for the UI. Sync tests run against in-memory **SQLite** on purpose rather than the EF in-memory provider, because the sync engine depends on transactions and raw SQL for stamp allocation (see `tests/Application.Tests/SyncTestContext.cs`).
-
-## GroceryTracker architecture
-
-It's an offline-first Blazor WebAssembly **standalone** PWA with an ASP.NET Core backend and PostgreSQL. It's deployed to a Raspberry Pi (Debian 13) behind nginx, which serves the PWA and proxies `/api` from the same origin. There is no CORS in production (only the dev-server origins in Development) and no authentication. `deploy/` holds the nginx, systemd, TLS and rollout runbooks.
-
-Project dependencies: `Domain` ← `Contracts` ← `Infrastructure` ← `Application` ← `Api`. `MigrationRunner` is a one-shot container that applies migrations. The UI references only `Domain` and `Contracts`.
-
-**Shared analytics.** `Domain/Analytics/SpendAnalyzer` (and `Domain/Balance/BalanceCalculator`) have no EF or HTTP dependencies. The same code runs on the server (`AnalyticsService`) and in the browser against the IndexedDB cache, so offline figures match the server's. Keep Domain free of infrastructure dependencies.
-
-**Sync protocol** (`Contracts/Sync`, `Application/Sync/SyncService`, UI `Services/SyncEngine` + `wwwroot/js/grocerydb.js`):
-- Every entity implements `ISyncEntity` (`SyncStamp`, `UpdatedAtUtc`, `IsDeleted`). Rows are never physically deleted; deletes are tombstones.
-- `SyncStamp` comes from a single counter row that is incremented inside the write transaction. The row lock serializes writers, so clients can pull `SyncStamp > cursor` without missing commits. Don't replace this with timestamps.
-- One `POST /api/sync` pushes the outbox operations and pulls changes. Operations are idempotent by `OperationId`. Conflicts are resolved last-write-wins on the client edit time and reported back. Unappliable operations are `Rejected` rather than failing the batch. A cursor from the future means the server was reset, and nothing is applied.
-- Operations are applied in `SyncEntityType` enum order (parents first). Append new members at the end of the enum.
-- The UI never waits on the network. It reads and writes IndexedDB and queues changes in the outbox.
-
-**Adding a syncable entity** touches every layer:
-1. The Domain model implementing `ISyncEntity`.
-2. An EF configuration, the `DbSet`, and a migration.
-3. The `SyncEntityType` member, appended at the end.
-4. The `SyncPayload` field.
-5. The `SyncService` apply/validate/copy and pull code.
-6. The UI: the `ENTITY_STORES` entry, a `DB_VERSION` bump in `grocerydb.js`, and `GroceryDataService`/`SyncEngine`.
-
-Settlement was added this way. Its `AddSettlements` migration and IndexedDB version 2 are the reference for this pattern.
-
-**CSV import** (`Domain/Import/GroceryCsvParser`) runs in the browser. It derives trip ids deterministically (`DeterministicGuid`) from date, amount and repeat index, so a re-import is idempotent.
-
-**PWA caching:** nginx must not cache `index.html`, `service-worker.js` or `service-worker-assets.js`. The supplied configs handle this, so preserve it when you edit `deploy/nginx`.
-
-`Applications/GroceryTracker/README.md` and `src/Domain/Model/README.md` (ER diagram) have the detailed behaviour of the dashboard, balance and import features. Update them when you change that behaviour.
+- Document and run commands as `podman compose ...`, never a bare `docker-compose` (`.claude/second-brain/resources/podman-compose.md`).
 
 ## Second brain
 

@@ -1,7 +1,7 @@
 # Builds site/ and publishes it on GitHub Pages: https://codeisnotevil.github.io/MyMonoRepo/
 #
-# It rebuilds when the site or the logos change, and whenever a release is published, because the
-# download page links each app's newest release files (site/build.py asks the GitHub API).
+# It rebuilds when the site or the logos change, and whenever a release is published (it mirrors
+# LaunchHeim's Windows setups for the Microsoft Store, site/build.py).
 # Pull requests only build it, as a check. One-time setup: Settings → Pages → Source: GitHub Actions.
 name: Site
 
@@ -11,16 +11,10 @@ on:
     paths:
       - site/**
       - Assets/**
-      - Applications/GroceryTracker/assets/**
-      # The download page shows every version from the changelogs.
-      - Applications/GroceryTracker/CHANGELOG.md
-      - Scripts/changelog.py
       - .github/workflows/site.yml
   pull_request:
     paths:
       - site/**
-      - Applications/GroceryTracker/CHANGELOG.md
-      - Scripts/changelog.py
       - .github/workflows/site.yml
   release:
     types: [published]
